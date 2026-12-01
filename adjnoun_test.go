@@ -63,11 +63,20 @@ func TestNewAdjNounFromReaders(t *testing.T) {
 				}
 			}
 			generator.RandGenerator = bytes.NewReader(make([]byte, 16))
-			want := "BigCloud00"
+			got, err := generator.Generate()
 			if tt.name == "empty" {
-				want = "00"
+				if err == nil {
+					t.Error("Generate() succeeded with empty dictionaries")
+				}
+				if got != "" {
+					t.Errorf("Generate() = %q on failure, want empty string", got)
+				}
+				return
 			}
-			if got := generator.Generate(); got != want {
+			if err != nil {
+				t.Fatal(err)
+			}
+			if want := "BigCloud00"; got != want {
 				t.Errorf("Generate() = %q, want %q", got, want)
 			}
 		})
@@ -113,7 +122,11 @@ func TestNewAdjNounFromFilenames(t *testing.T) {
 		generator.Nouns.Size() != 1 || !generator.Nouns.Contains("cloud") {
 		t.Fatal("file dictionaries were not populated correctly")
 	}
-	if got := generator.Generate(); !regexp.MustCompile(`^BigCloud\d{2}$`).MatchString(got) {
+	got, err := generator.Generate()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !regexp.MustCompile(`^BigCloud\d{2}$`).MatchString(got) {
 		t.Errorf("unexpected generated name %q", got)
 	}
 	for _, filename := range []string{adjectives, nouns} {
@@ -156,7 +169,7 @@ func TestNewAdjNounFromFilenamesErrors(t *testing.T) {
 func TestGenerateNamedFormats(t *testing.T) {
 	tests := []struct {
 		name     string
-		generate func() string
+		generate func() (string, error)
 		want     *regexp.Regexp
 	}{
 		{"pascal", GeneratePascalCase, pascalForm},
@@ -166,7 +179,11 @@ func TestGenerateNamedFormats(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			if got := tt.generate(); !tt.want.MatchString(got) {
+			got, err := tt.generate()
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !tt.want.MatchString(got) {
 				t.Errorf("%q didn't match expected pattern %q", got, tt.want)
 			}
 		})
@@ -181,7 +198,7 @@ func TestAdjNoun_GenerateNamedFormats(t *testing.T) {
 
 	methods := []struct {
 		name     string
-		generate func(AdjNoun) string
+		generate func(AdjNoun) (string, error)
 		prefix   string
 	}{
 		{"pascal", AdjNoun.GeneratePascalCase, "BigCloud"},
@@ -218,7 +235,11 @@ func TestAdjNoun_GenerateNamedFormats(t *testing.T) {
 									return ""
 								}
 							}
-							if got, want := method.generate(generator), method.prefix+digit.want; got != want {
+							got, err := method.generate(generator)
+							if err != nil {
+								t.Fatal(err)
+							}
+							if want := method.prefix + digit.want; got != want {
 								t.Errorf("got %q, want %q", got, want)
 							}
 						})
@@ -237,7 +258,7 @@ func TestAdjNoun_GenerateNamedFormatsOverrideFormat(t *testing.T) {
 
 	tests := []struct {
 		name     string
-		generate func(AdjNoun) string
+		generate func(AdjNoun) (string, error)
 		want     string
 	}{
 		{"pascal", AdjNoun.GeneratePascalCase, "BigCloud09"},
@@ -255,13 +276,25 @@ func TestAdjNoun_GenerateNamedFormatsOverrideFormat(t *testing.T) {
 				},
 				RandGenerator: bytes.NewReader(bytes.Repeat([]byte{9}, 48)),
 			}
-			if got := generator.Generate(); got != "my-custom-format" {
+			got, err := generator.Generate()
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got != "my-custom-format" {
 				t.Fatalf("Generate() = %q, want custom format", got)
 			}
-			if got := tt.generate(generator); got != tt.want {
+			got, err = tt.generate(generator)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got != tt.want {
 				t.Errorf("named method = %q, want %q", got, tt.want)
 			}
-			if got := generator.Generate(); got != "my-custom-format" {
+			got, err = generator.Generate()
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got != "my-custom-format" {
 				t.Errorf("Generate() after named method = %q, want custom format", got)
 			}
 		})
@@ -283,9 +316,63 @@ func TestAdjNoun_Generate(t *testing.T) {
 		t.Run("", func(t *testing.T) {
 			subject.Format = tc.Format
 
-			result := subject.Generate()
+			result, err := subject.Generate()
+			if err != nil {
+				t.Fatal(err)
+			}
 			if !tc.Expected.MatchString(result) {
 				t.Errorf("%q didn't match expected pattern %q", result, tc.Expected)
+			}
+		})
+	}
+}
+
+func TestAdjNoun_GenerateErrors(t *testing.T) {
+	readerErr := errors.New("random reader failed")
+	for _, method := range []struct {
+		name     string
+		generate func(AdjNoun) (string, error)
+	}{
+		{"default", AdjNoun.Generate},
+		{"pascal", AdjNoun.GeneratePascalCase},
+		{"camel", AdjNoun.GenerateCamelCase},
+		{"hyphened", AdjNoun.GenerateHyphened},
+	} {
+		t.Run(method.name, func(t *testing.T) {
+			for _, tt := range []struct {
+				name        string
+				adjectives  string
+				nouns       string
+				randomBytes int
+				wantErr     error
+			}{
+				{"empty_adjectives", "", "cloud\nriver\n", 16, errors.New("Adjective dictionary empty")},
+				{"empty_nouns", "big\nsmall\n", "", 16, errors.New("Noun dictionary empty")},
+				{"adjective_randomness", "big\nsmall\n", "cloud\nriver\n", 0, readerErr},
+				{"noun_randomness", "big\nsmall\n", "cloud\nriver\n", 1, readerErr},
+				{"digit_randomness", "big\nsmall\n", "cloud\nriver\n", 2, readerErr},
+			} {
+				t.Run(tt.name, func(t *testing.T) {
+					generator, err := NewAdjNounFromReaders(context.Background(), strings.NewReader(tt.adjectives), strings.NewReader(tt.nouns))
+					if err != nil {
+						t.Fatal(err)
+					}
+					generator.RandGenerator = io.MultiReader(bytes.NewReader(make([]byte, tt.randomBytes)), iotest.ErrReader(readerErr))
+					generator.Format = func(string, string, int) string {
+						t.Fatal("formatter called after generation failed")
+						return ""
+					}
+					got, err := method.generate(*generator)
+					if err == nil || err.Error() != tt.wantErr.Error() {
+						t.Errorf("error = %v, want %v", err, tt.wantErr)
+					}
+					if tt.wantErr == readerErr && !errors.Is(err, readerErr) {
+						t.Errorf("error = %v, want original reader error %v", err, readerErr)
+					}
+					if got != "" {
+						t.Errorf("generated name = %q on failure, want empty string", got)
+					}
+				})
 			}
 		})
 	}
@@ -359,7 +446,11 @@ func TestDefaultDictionariesStandalone(t *testing.T) {
 		if getDefaultAdjectives().Contains("impostor") || getDefaultNouns().Contains("impostor") {
 			t.Fatal("working directory dictionaries were loaded")
 		}
-		if name := Generate(); !pascalForm.MatchString(name) {
+		name, err := Generate()
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !pascalForm.MatchString(name) {
 			t.Fatalf("unexpected generated name %q", name)
 		}
 		return
@@ -427,12 +518,16 @@ func TestGenerateAdjNounFormats(t *testing.T) {
 
 func BenchmarkAdjNoun_Generate(b *testing.B) {
 	subject := &AdjNoun{}
-	subject.Generate() // Prime the pump to separate default Dictionary population time.
+	if _, err := subject.Generate(); err != nil { // Prime the pump to separate default Dictionary population time.
+		b.Fatal(err)
+	}
 	b.ReportAllocs()
 	b.ResetTimer()
 
 	for i := 0; i < b.N; i++ {
-		_ = subject.Generate()
+		if _, err := subject.Generate(); err != nil {
+			b.Fatal(err)
+		}
 	}
 }
 

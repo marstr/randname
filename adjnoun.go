@@ -109,60 +109,137 @@ var getDefaultNouns = defaultBuilder(&defaultNouns)
 
 // Generate returns a random name using the embedded dictionaries and PascalCase
 // formatting, like BigCloud09. The number ranges from 00 to 99, inclusive.
-func Generate() string {
+func Generate() (string, error) {
 	return AdjNoun{}.Generate()
 }
 
 // GeneratePascalCase returns a random name using the embedded dictionaries,
 // formatted like BigCloud09, with a number from 00 to 99, inclusive.
-func GeneratePascalCase() string {
+func GeneratePascalCase() (string, error) {
 	return AdjNoun{}.GeneratePascalCase()
 }
 
 // GenerateCamelCase returns a random name using the embedded dictionaries,
 // formatted like bigCloud09, with a number from 00 to 99, inclusive.
-func GenerateCamelCase() string {
+func GenerateCamelCase() (string, error) {
 	return AdjNoun{}.GenerateCamelCase()
 }
 
 // GenerateHyphened returns a random name using the embedded dictionaries,
 // formatted like big-cloud-09, with a number from 00 to 99, inclusive.
-func GenerateHyphened() string {
+func GenerateHyphened() (string, error) {
 	return AdjNoun{}.GenerateHyphened()
 }
 
 // Generate returns a random name using the generator's dictionaries, randomness,
 // and Format. A nil Format uses PascalCase, like BigCloud09.
 // The number passed to Format ranges from 0 to 99, inclusive.
-func (adNoun AdjNoun) Generate() string {
+func (adNoun AdjNoun) Generate() (string, error) {
+	var err error
+	var adjective, noun string
+	var digit int
+
 	if adNoun.Format == nil {
 		adNoun.Format = defaultFormat
 	}
-	return adNoun.Format(adNoun.getAdjective(), adNoun.getNoun(), adNoun.getDigit())
+
+	adjective, err = adNoun.getAdjective()
+	if err != nil {
+		return "", err
+	}
+
+	noun, err = adNoun.getNoun()
+	if err != nil {
+		return "", err
+	}
+
+	digit, err = adNoun.getDigit()
+	if err != nil {
+		return "", err
+	}
+
+	return adNoun.Format(adjective, noun, digit), nil
 }
 
 // GeneratePascalCase returns a random name using the generator's dictionaries
 // and randomness, formatted like BigCloud09, with a number from 00 to 99, inclusive.
 // It ignores Format without changing it.
-func (adNoun AdjNoun) GeneratePascalCase() string {
-	return FormatPascalCaseAdjNoun(adNoun.getAdjective(), adNoun.getNoun(), adNoun.getDigit())
+func (adNoun AdjNoun) GeneratePascalCase() (string, error) {
+	var err error
+	var adjective, noun string
+	var digit int
+
+	adjective, err = adNoun.getAdjective()
+	if err != nil {
+		return "", err
+	}
+
+	noun, err = adNoun.getNoun()
+	if err != nil {
+		return "", err
+	}
+
+	digit, err = adNoun.getDigit()
+	if err != nil {
+		return "", err
+	}
+
+	return FormatPascalCaseAdjNoun(adjective, noun, digit), nil
 }
 
 // GenerateCamelCase returns a random name using the generator's dictionaries
 // and randomness, formatted like bigCloud09, with a number from 00 to 99, inclusive.
 // It ignores Format without changing it.
-func (adNoun AdjNoun) GenerateCamelCase() string {
-	return FormatCamelCaseAdjNoun(adNoun.getAdjective(), adNoun.getNoun(), adNoun.getDigit())
+func (adNoun AdjNoun) GenerateCamelCase() (string, error) {
+	var err error
+	var adjective, noun string
+	var digit int
+
+	adjective, err = adNoun.getAdjective()
+	if err != nil {
+		return "", err
+	}
+
+	noun, err = adNoun.getNoun()
+	if err != nil {
+		return "", err
+	}
+
+	digit, err = adNoun.getDigit()
+	if err != nil {
+		return "", err
+	}
+
+	return FormatCamelCaseAdjNoun(adjective, noun, digit), nil
 }
 
 // GenerateHyphened returns a random name using the generator's dictionaries
 // and randomness, formatted like big-cloud-09, with a number from 00 to 99, inclusive.
 // It ignores Format without changing it.
-func (adNoun AdjNoun) GenerateHyphened() string {
-	return FormatHyphenedAdjNoun(adNoun.getAdjective(), adNoun.getNoun(), adNoun.getDigit())
+func (adNoun AdjNoun) GenerateHyphened() (string, error) {
+	var err error
+	var adjective, noun string
+	var digit int
+
+	adjective, err = adNoun.getAdjective()
+	if err != nil {
+		return "", err
+	}
+
+	noun, err = adNoun.getNoun()
+	if err != nil {
+		return "", err
+	}
+
+	digit, err = adNoun.getDigit()
+	if err != nil {
+		return "", err
+	}
+
+	return FormatHyphenedAdjNoun(adjective, noun, digit), nil
 }
 
-func (adNoun AdjNoun) getAdjective() string {
+func (adNoun AdjNoun) getAdjective() (string, error) {
 	if adNoun.Adjectives == nil {
 		adNoun.Adjectives = getDefaultAdjectives()
 	}
@@ -170,13 +247,16 @@ func (adNoun AdjNoun) getAdjective() string {
 		if adNoun.RandGenerator == nil {
 			adNoun.RandGenerator = defaultRandGenerator
 		}
-		randomLocation, _ := rand.Int(adNoun.RandGenerator, big.NewInt(adNoun.Adjectives.Size()))
-		return collection.ElementAt[string](adNoun.Adjectives, uint(randomLocation.Uint64()))
+		randomLocation, err := rand.Int(adNoun.RandGenerator, big.NewInt(adNoun.Adjectives.Size()))
+		if err != nil {
+			return "", err
+		}
+		return collection.ElementAt[string](adNoun.Adjectives, uint(randomLocation.Uint64())), nil
 	}
-	return ""
+	return "", fmt.Errorf("Adjective dictionary empty")
 }
 
-func (adNoun AdjNoun) getNoun() string {
+func (adNoun AdjNoun) getNoun() (string, error) {
 	if adNoun.Nouns == nil {
 		adNoun.Nouns = getDefaultNouns()
 	}
@@ -184,18 +264,24 @@ func (adNoun AdjNoun) getNoun() string {
 		if adNoun.RandGenerator == nil {
 			adNoun.RandGenerator = defaultRandGenerator
 		}
-		position, _ := rand.Int(adNoun.RandGenerator, big.NewInt(adNoun.Nouns.Size()))
-		return collection.ElementAt[string](adNoun.Nouns, uint(position.Uint64()))
+		position, err := rand.Int(adNoun.RandGenerator, big.NewInt(adNoun.Nouns.Size()))
+		if err != nil {
+			return "", err
+		}
+		return collection.ElementAt[string](adNoun.Nouns, uint(position.Uint64())), nil
 	}
-	return ""
+	return "", fmt.Errorf("Noun dictionary empty")
 }
 
-func (adNoun AdjNoun) getDigit() int {
+func (adNoun AdjNoun) getDigit() (int, error) {
 	if adNoun.RandGenerator == nil {
 		adNoun.RandGenerator = defaultRandGenerator
 	}
-	result, _ := rand.Int(adNoun.RandGenerator, big.NewInt(100))
-	return int(result.Int64())
+	result, err := rand.Int(adNoun.RandGenerator, big.NewInt(100))
+	if err != nil {
+		return 0, err
+	}
+	return int(result.Int64()), nil
 }
 
 // FormatCamelCaseAdjNoun formats an adjective, noun, and number like bigCloud09.
