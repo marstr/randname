@@ -2,6 +2,7 @@ package randname_test
 
 import (
 	"fmt"
+	"os"
 	"strings"
 	"testing"
 
@@ -12,7 +13,12 @@ func ExamplePrefixed_Generate() {
 	generator := randname.Prefixed{
 		Prefix: "randnameRocks",
 	}
-	fmt.Println(generator.Generate())
+	result, err := generator.Generate()
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		return
+	}
+	fmt.Println(result)
 }
 
 func ExamplePrefixed() {
@@ -23,13 +29,23 @@ func ExamplePrefixed() {
 	}
 
 	for i := 0; i < 10; i++ {
-		fmt.Println(generator.Generate())
+		result, err := generator.Generate()
+		if err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			return
+		}
+		fmt.Println(result)
 	}
 }
 
 func ExampleGenerateWithPrefix() {
 	for i := 0; i < 10; i++ {
-		fmt.Println(randname.GenerateWithPrefix("randname-", 10))
+		result, err := randname.GenerateWithPrefix("randname-", 10)
+		if err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			return
+		}
+		fmt.Println(result)
 	}
 }
 
@@ -43,7 +59,12 @@ func TestPrefixed_Generate_NoRepeats(t *testing.T) {
 	}
 
 	for i := 0; i < trials; i++ {
-		tuple := subject.Generate()
+		tuple, err := subject.Generate()
+		if err != nil {
+			t.Error(err)
+			return
+		}
+
 		t.Log("Generated: ", tuple)
 
 		if _, ok := seen[tuple]; ok {
@@ -66,7 +87,11 @@ func TestPrefixed_Generate(t *testing.T) {
 
 	for _, tc := range testCases {
 		t.Run("", func(t *testing.T) {
-			got := tc.Generate()
+			got, err := tc.Generate()
+			if err != nil {
+				t.Error(err)
+				return
+			}
 
 			if !strings.HasPrefix(got, tc.Prefix) {
 				t.Logf("%q does not have expected prefix %q", got, tc.Prefix)
@@ -108,7 +133,11 @@ func TestGenerateWithPrefix(t *testing.T) {
 		{0, 6},
 		{1, 1},
 	} {
-		got := randname.GenerateWithPrefix(prefix, tc.characters)
+		got, err := randname.GenerateWithPrefix(prefix, tc.characters)
+		if err != nil {
+			t.Error(err)
+			return
+		}
 		if !strings.HasPrefix(got, prefix) || len(strings.TrimPrefix(got, prefix)) != tc.want {
 			t.Errorf("GenerateWithPrefix(%q, %d) = %q; want prefix followed by %d characters", prefix, tc.characters, got, tc.want)
 		}
