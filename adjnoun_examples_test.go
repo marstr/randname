@@ -2,75 +2,42 @@ package randname_test
 
 import (
 	"fmt"
-	"log"
 
 	"github.com/marstr/randname"
 )
 
 func ExampleAdjNoun_Generate() {
 	var generator randname.AdjNoun
-	name, err := generator.Generate()
-	if err != nil {
-		log.Fatal(err)
-	}
-	fmt.Println(name)
+	fmt.Println(generator.Generate())
 }
 
 func ExampleGenerate() {
-	name, err := randname.Generate()
-	if err != nil {
-		log.Fatal(err)
-	}
-	fmt.Println(name)
+	fmt.Println(randname.Generate())
 }
 
 func ExampleGeneratePascalCase() {
-	name, err := randname.GeneratePascalCase()
-	if err != nil {
-		log.Fatal(err)
-	}
-	fmt.Println(name)
+	fmt.Println(randname.GeneratePascalCase())
 }
 
 func ExampleGenerateCamelCase() {
-	name, err := randname.GenerateCamelCase()
-	if err != nil {
-		log.Fatal(err)
-	}
-	fmt.Println(name)
+	fmt.Println(randname.GenerateCamelCase())
 }
 
 func ExampleGenerateHyphened() {
-	name, err := randname.GenerateHyphened()
-	if err != nil {
-		log.Fatal(err)
-	}
-	fmt.Println(name)
+	fmt.Println(randname.GenerateHyphened())
 }
 
 func ExampleAdjNoun_GeneratePascalCase() {
 	var generator randname.AdjNoun
-	name, err := generator.GeneratePascalCase()
-	if err != nil {
-		log.Fatal(err)
-	}
-	fmt.Println(name)
+	fmt.Println(generator.GeneratePascalCase())
 }
 
 func ExampleAdjNoun_GenerateCamelCase() {
 	var generator randname.AdjNoun
-	name, err := generator.GenerateCamelCase()
-	if err != nil {
-		log.Fatal(err)
-	}
-	fmt.Println(name)
+	fmt.Println(generator.GenerateCamelCase())
 }
 
 func ExampleAdjNoun_GenerateHyphened() {
 	var generator randname.AdjNoun
-	name, err := generator.GenerateHyphened()
-	if err != nil {
-		log.Fatal(err)
-	}
-	fmt.Println(name)
+	fmt.Println(generator.GenerateHyphened())
 }
