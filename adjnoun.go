@@ -23,14 +23,14 @@ type AdjNounFormat func(string, string, int) string
 // AdjNoun generates a random adjective, noun, and number from 0 to 99, inclusive.
 // Its zero value is ready to use and generates PascalCase names like BigCloud09.
 type AdjNoun struct {
-	// Adjectives supplies the adjective dictionary. Nil uses the embedded defaults;
+	// adjectives supplies the adjective dictionary. Nil uses the embedded defaults;
 	// a non-nil empty dictionary omits the adjective.
-	Adjectives *collection.Dictionary
+	adjectives *collection.Dictionary
 	// Format controls Generate's output. Nil uses FormatPascalCaseAdjNoun.
 	Format AdjNounFormat
-	// Nouns supplies the noun dictionary. Nil uses the embedded defaults;
+	// nouns supplies the noun dictionary. Nil uses the embedded defaults;
 	// a non-nil empty dictionary omits the noun.
-	Nouns *collection.Dictionary
+	nouns *collection.Dictionary
 	// RandGenerator supplies randomness. Nil uses crypto/rand.Reader.
 	RandGenerator io.Reader
 }
@@ -53,8 +53,8 @@ func NewAdjNounFromReaders(ctx context.Context, adjectives, nouns io.Reader) (*A
 	}
 
 	return &AdjNoun{
-		Adjectives:    adjDict,
-		Nouns:         nounDict,
+		adjectives:    adjDict,
+		nouns:         nounDict,
 		RandGenerator: defaultRandGenerator,
 		Format:        defaultFormat,
 	}, nil
@@ -118,7 +118,7 @@ func Generate() string {
 
 // GeneratePascalCase returns a random name using the embedded dictionaries,
 // formatted like BigCloud09, with a number from 00 to 99, inclusive.
-// 
+//
 // In the unlikely event of an error, an empty string will be returned.
 func GeneratePascalCase() string {
 	return AdjNoun{}.GeneratePascalCase()
@@ -260,18 +260,18 @@ func (adNoun AdjNoun) GenerateHyphened() string {
 // If there are no words in the Adjectives dictionary, the empty string is
 // returned with no error.
 func (adNoun AdjNoun) getAdjective() (string, error) {
-	if adNoun.Adjectives == nil {
-		adNoun.Adjectives = getDefaultAdjectives()
+	if adNoun.adjectives == nil {
+		adNoun.adjectives = getDefaultAdjectives()
 	}
-	if collection.Any[string](adNoun.Adjectives) {
+	if collection.Any[string](adNoun.adjectives) {
 		if adNoun.RandGenerator == nil {
 			adNoun.RandGenerator = defaultRandGenerator
 		}
-		randomLocation, err := rand.Int(adNoun.RandGenerator, big.NewInt(adNoun.Adjectives.Size()))
+		randomLocation, err := rand.Int(adNoun.RandGenerator, big.NewInt(adNoun.adjectives.Size()))
 		if err != nil {
 			return "", err
 		}
-		return collection.ElementAt[string](adNoun.Adjectives, uint(randomLocation.Uint64())), nil
+		return collection.ElementAt[string](adNoun.adjectives, uint(randomLocation.Uint64())), nil
 	}
 	return "", nil
 }
@@ -279,18 +279,18 @@ func (adNoun AdjNoun) getAdjective() (string, error) {
 // getNoun selects a random word from the Nouns member of an AdjNoun.
 // If there are no words in the Nouns dictionary, the empty string is returned with no error.
 func (adNoun AdjNoun) getNoun() (string, error) {
-	if adNoun.Nouns == nil {
-		adNoun.Nouns = getDefaultNouns()
+	if adNoun.nouns == nil {
+		adNoun.nouns = getDefaultNouns()
 	}
-	if collection.Any[string](adNoun.Nouns) {
+	if collection.Any[string](adNoun.nouns) {
 		if adNoun.RandGenerator == nil {
 			adNoun.RandGenerator = defaultRandGenerator
 		}
-		position, err := rand.Int(adNoun.RandGenerator, big.NewInt(adNoun.Nouns.Size()))
+		position, err := rand.Int(adNoun.RandGenerator, big.NewInt(adNoun.nouns.Size()))
 		if err != nil {
 			return "", err
 		}
-		return collection.ElementAt[string](adNoun.Nouns, uint(position.Uint64())), nil
+		return collection.ElementAt[string](adNoun.nouns, uint(position.Uint64())), nil
 	}
 	return "", nil
 }

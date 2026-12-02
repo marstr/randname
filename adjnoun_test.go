@@ -51,8 +51,8 @@ func TestNewAdjNounFromReaders(t *testing.T) {
 				got  *collection.Dictionary
 				want []string
 			}{
-				{"adjectives", generator.Adjectives, tt.wantAdj},
-				{"nouns", generator.Nouns, tt.wantNouns},
+				{"adjectives", generator.adjectives, tt.wantAdj},
+				{"nouns", generator.nouns, tt.wantNouns},
 			} {
 				if dict.got == nil {
 					t.Fatalf("%s dictionary is nil", dict.name)
@@ -67,7 +67,7 @@ func TestNewAdjNounFromReaders(t *testing.T) {
 				}
 			}
 			generator.RandGenerator = bytes.NewReader(make([]byte, 16))
-			
+
 			if got := generator.Generate(); got != tt.want {
 				t.Errorf("Generate() = %q, want %q", got, tt.want)
 			}
@@ -109,9 +109,9 @@ func TestNewAdjNounFromFilenames(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if generator.Adjectives == nil || generator.Nouns == nil ||
-		generator.Adjectives.Size() != 1 || !generator.Adjectives.Contains("big") ||
-		generator.Nouns.Size() != 1 || !generator.Nouns.Contains("cloud") {
+	if generator.adjectives == nil || generator.nouns == nil ||
+		generator.adjectives.Size() != 1 || !generator.adjectives.Contains("big") ||
+		generator.nouns.Size() != 1 || !generator.nouns.Contains("cloud") {
 		t.Fatal("file dictionaries were not populated correctly")
 	}
 	if got := generator.Generate(); !regexp.MustCompile(`^BigCloud\d{2}$`).MatchString(got) {
@@ -209,8 +209,8 @@ func TestAdjNoun_GenerateNamedFormats(t *testing.T) {
 					for _, digit := range digits {
 						t.Run(digit.want, func(t *testing.T) {
 							generator := AdjNoun{
-								Adjectives:    adjectives,
-								Nouns:         nouns,
+								adjectives:    adjectives,
+								nouns:         nouns,
 								RandGenerator: bytes.NewReader(bytes.Repeat([]byte{digit.value}, 16)),
 							}
 							if configured {
@@ -249,8 +249,8 @@ func TestAdjNoun_GenerateNamedFormatsOverrideFormat(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			generator := AdjNoun{
-				Adjectives: adjectives,
-				Nouns:      nouns,
+				adjectives: adjectives,
+				nouns:      nouns,
 				Format: func(string, string, int) string {
 					return "my-custom-format"
 				},
