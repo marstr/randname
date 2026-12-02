@@ -36,6 +36,8 @@ func TestNewAdjNounFromReaders(t *testing.T) {
 	}{
 		{"words", "big\nsmall\nbig\n", "cloud\nriver", []string{"big", "small"}, []string{"cloud", "river"}, "BigCloud00"},
 		{"empty", "", "", nil, nil, "00"},
+		{"adjective-only", "big\nsmall", "", []string{"big", "small"}, nil, "Big00"},
+		{"noun-only", "", "cloud\nriver", nil, []string{"cloud", "river"}, "Cloud00"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
