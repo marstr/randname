@@ -35,6 +35,8 @@ type Prefixed struct {
 }
 
 // Generate creates a string starting with a prefix, and ending with an assortment of randomly chosen runes.
+//
+// In the unlikely event of an error, an empty string is returned.
 func (p Prefixed) Generate() string {
 	if p.Len == 0 {
 		p.Len = PrefixedDefaultLen
@@ -55,7 +57,7 @@ func (p Prefixed) Generate() string {
 	for i := uint8(0); i < p.Len; i++ {
 		result, err := rand.Int(p.RandGenerator, max)
 		if err != nil {
-			panic(err)
+			return ""
 		}
 		builder.WriteRune(p.Acceptable[result.Int64()])
 	}
@@ -64,6 +66,8 @@ func (p Prefixed) Generate() string {
 
 // GenerateWithPrefix generates a string with a given prefix then a given number of randomly selected characters.
 // If characters is zero, PrefixedDefaultLen (six) characters are appended.
+//
+// In the unlikely event of an error, an empty string is returned.
 func GenerateWithPrefix(prefix string, characters uint8) string {
 	return Prefixed{Prefix: prefix, Len: characters}.Generate()
 }

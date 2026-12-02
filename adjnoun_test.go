@@ -8,6 +8,7 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"fmt"
 	"io"
 	"os"
 	"os/exec"
@@ -32,9 +33,12 @@ func TestNewAdjNounFromReaders(t *testing.T) {
 		nouns      string
 		wantAdj    []string
 		wantNouns  []string
+		want       string
 	}{
-		{"words", "big\nsmall\nbig\n", "cloud\nriver", []string{"big", "small"}, []string{"cloud", "river"}},
-		{"empty", "", "", nil, nil},
+		{"words", "big\nsmall\nbig\n", "cloud\nriver", []string{"big", "small"}, []string{"cloud", "river"}, "BigCloud00"},
+		{"empty", "", "", nil, nil, "00"},
+		{"adjective-only", "big\nsmall", "", []string{"big", "small"}, nil, "Big00"},
+		{"noun-only", "", "cloud\nriver", nil, []string{"cloud", "river"}, "Cloud00"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -63,12 +67,9 @@ func TestNewAdjNounFromReaders(t *testing.T) {
 				}
 			}
 			generator.RandGenerator = bytes.NewReader(make([]byte, 16))
-			want := "BigCloud00"
-			if tt.name == "empty" {
-				want = "00"
-			}
-			if got := generator.Generate(); got != want {
-				t.Errorf("Generate() = %q, want %q", got, want)
+			
+			if got := generator.Generate(); got != tt.want {
+				t.Errorf("Generate() = %q, want %q", got, tt.want)
 			}
 		})
 	}
@@ -422,6 +423,23 @@ func TestGenerateAdjNounFormats(t *testing.T) {
 				})
 			}
 		})
+	}
+}
+
+type badReader struct{}
+
+func (br badReader) Read(_ []byte) (n int, err error) {
+	return 0, fmt.Errorf("No random to read.")
+}
+
+func TestAdjNoun_BadRand(t *testing.T) {
+	subject := AdjNoun{
+		RandGenerator: badReader{},
+	}
+
+	result := subject.Generate()
+	if result != "" {
+		t.Errorf("got %q want \"\"", result)
 	}
 }
 
