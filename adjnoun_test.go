@@ -8,6 +8,7 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"fmt"
 	"io"
 	"os"
 	"os/exec"
@@ -422,6 +423,23 @@ func TestGenerateAdjNounFormats(t *testing.T) {
 				})
 			}
 		})
+	}
+}
+
+type badReader struct{}
+
+func (br badReader) Read(_ []byte) (n int, err error) {
+	return 0, fmt.Errorf("No random to read.")
+}
+
+func TestAdjNoun_BadRand(t *testing.T) {
+	subject := AdjNoun{
+		RandGenerator: badReader{},
+	}
+
+	result := subject.Generate()
+	if result != "" {
+		t.Errorf("got %q want \"\"", result)
 	}
 }
 

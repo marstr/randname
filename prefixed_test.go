@@ -1,44 +1,16 @@
-package randname_test
+package randname
 
 import (
-	"fmt"
 	"strings"
 	"testing"
-
-	"github.com/marstr/randname"
 )
-
-func ExamplePrefixed_Generate() {
-	generator := randname.Prefixed{
-		Prefix: "randnameRocks",
-	}
-	fmt.Println(generator.Generate())
-}
-
-func ExamplePrefixed() {
-	generator := randname.Prefixed{
-		Prefix:     "randname-",
-		Acceptable: randname.ArabicNumerals,
-		Len:        10,
-	}
-
-	for i := 0; i < 10; i++ {
-		fmt.Println(generator.Generate())
-	}
-}
-
-func ExampleGenerateWithPrefix() {
-	for i := 0; i < 10; i++ {
-		fmt.Println(randname.GenerateWithPrefix("randname-", 10))
-	}
-}
 
 func TestPrefixed_Generate_NoRepeats(t *testing.T) {
 	const trials = 100
 
 	seen := make(map[string]struct{}, trials)
 
-	subject := randname.Prefixed{
+	subject := Prefixed{
 		Len: uint8(40),
 	}
 
@@ -54,12 +26,12 @@ func TestPrefixed_Generate_NoRepeats(t *testing.T) {
 }
 
 func TestPrefixed_Generate(t *testing.T) {
-	testCases := []randname.Prefixed{
-		randname.Prefixed{},
-		randname.Prefixed{
+	testCases := []Prefixed{
+		{},
+		{
 			Prefix: "randname-",
 		},
-		randname.Prefixed{
+		{
 			Len: 1,
 		},
 	}
@@ -75,7 +47,7 @@ func TestPrefixed_Generate(t *testing.T) {
 
 			expectedRunes := tc.Len
 			if expectedRunes == 0 {
-				expectedRunes = randname.PrefixedDefaultLen
+				expectedRunes = PrefixedDefaultLen
 			}
 
 			trimmed := strings.TrimPrefix(got, tc.Prefix)
@@ -86,7 +58,7 @@ func TestPrefixed_Generate(t *testing.T) {
 			}
 
 			if tc.Acceptable == nil {
-				tc.Acceptable = randname.PrefixedDefaultAcceptable
+				tc.Acceptable = PrefixedDefaultAcceptable
 			}
 
 			for _, r := range trimmed {
@@ -99,6 +71,17 @@ func TestPrefixed_Generate(t *testing.T) {
 	}
 }
 
+func TestPrefixed_BadRand(t *testing.T) {
+	subject := Prefixed{
+		RandGenerator: badReader{},
+	}
+
+	result := subject.Generate()
+	if result != "" {
+		t.Errorf("got: %q want \"\"", result)
+	}
+}
+
 func TestGenerateWithPrefix(t *testing.T) {
 	const prefix = "randname-"
 	for _, tc := range []struct {
@@ -108,7 +91,7 @@ func TestGenerateWithPrefix(t *testing.T) {
 		{0, 6},
 		{1, 1},
 	} {
-		got := randname.GenerateWithPrefix(prefix, tc.characters)
+		got := GenerateWithPrefix(prefix, tc.characters)
 		if !strings.HasPrefix(got, prefix) || len(strings.TrimPrefix(got, prefix)) != tc.want {
 			t.Errorf("GenerateWithPrefix(%q, %d) = %q; want prefix followed by %d characters", prefix, tc.characters, got, tc.want)
 		}
