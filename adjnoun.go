@@ -257,6 +257,8 @@ func (adNoun AdjNoun) GenerateHyphened() string {
 }
 
 // getAdjective selects a random word from the Adjectives member of an AdjNoun.
+// If there are no words in the Adjectives dictionary, the empty string is
+// returned with no error.
 func (adNoun AdjNoun) getAdjective() (string, error) {
 	if adNoun.Adjectives == nil {
 		adNoun.Adjectives = getDefaultAdjectives()
@@ -271,10 +273,11 @@ func (adNoun AdjNoun) getAdjective() (string, error) {
 		}
 		return collection.ElementAt[string](adNoun.Adjectives, uint(randomLocation.Uint64())), nil
 	}
-	return "", fmt.Errorf("Adjective dictionary empty")
+	return "", nil
 }
 
 // getNoun selects a random word from the Nouns member of an AdjNoun.
+// If there are no words in the Nouns dictionary, the empty string is returned with no error.
 func (adNoun AdjNoun) getNoun() (string, error) {
 	if adNoun.Nouns == nil {
 		adNoun.Nouns = getDefaultNouns()
@@ -289,7 +292,7 @@ func (adNoun AdjNoun) getNoun() (string, error) {
 		}
 		return collection.ElementAt[string](adNoun.Nouns, uint(position.Uint64())), nil
 	}
-	return "", fmt.Errorf("Noun dictionary empty")
+	return "", nil
 }
 
 // getDigit selects a random number in the range [0,99]
