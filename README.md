@@ -49,7 +49,7 @@ Each call generates a new random name; the comments illustrate the formats, not 
 
 ### Configure a generator
 
-The zero value of `AdjNoun` is ready to use. Nil `Adjectives` and `Nouns` use the embedded dictionaries, nil `RandGenerator` uses `crypto/rand.Reader`, and nil `Format` uses PascalCase. A non-nil empty dictionary omits that word.
+The zero value of `AdjNoun` is ready to use with the embedded dictionaries. Nil `RandGenerator` uses `crypto/rand.Reader`, and nil `Format` uses PascalCase.
 
 ```go
 generator := randname.AdjNoun{Format: randname.FormatHyphenedAdjNoun}
@@ -60,7 +60,38 @@ fmt.Println(generator.Generate())          // still hyphened, e.g. small-river-4
 
 The named formatting methods ignore `Format` for that call without changing it. A custom `AdjNounFormat` receives an adjective, noun, and integer from 0 to 99; it controls the output, including number padding.
 
-For custom dictionaries, `NewAdjNounFromReaders` and `NewAdjNounFromFilenames` accept one word per line and return a generator and an error. Both use the default formatting and randomness.
+### Use custom dictionaries
+
+`NewAdjNounFromReaders` reads custom adjective and noun dictionaries from `io.Reader` values, with one word per line:
+
+```go
+package main
+
+import (
+	"context"
+	"fmt"
+	"log"
+	"strings"
+
+	"github.com/marstr/randname"
+)
+
+func main() {
+	generator, err := randname.NewAdjNounFromReaders(
+		context.Background(),
+		strings.NewReader("big\nsmall\n"),
+		strings.NewReader("cloud\nriver\n"),
+	)
+	if err != nil {
+		log.Fatal(err)
+	}
+	fmt.Println(generator.Generate()) // e.g. BigCloud09
+}
+```
+
+To load dictionaries from files instead, replace the constructor call with `randname.NewAdjNounFromFilenames(context.Background(), "adjectives.txt", "nouns.txt")`, keeping the same error handling. Each file should contain one word per line.
+
+Both constructors use PascalCase formatting and `crypto/rand.Reader`; you can customize the returned generator's `Format` and `RandGenerator` fields. An empty reader or file omits the corresponding word.
 
 ### Use a prefix
 
