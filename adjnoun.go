@@ -23,11 +23,17 @@ type AdjNounFormat func(string, string, int) string
 type AdjNoun struct {
 	// Adjectives supplies the adjective dictionary. Nil uses the embedded defaults;
 	// a non-nil empty dictionary omits the adjective.
+	//
+	// Deprecated: In v0.3.0, this field will be made private. New constructors
+	// will be provided to allow bringing your own word list.
 	Adjectives *collection.Dictionary
 	// Format controls Generate's output. Nil uses FormatPascalCaseAdjNoun.
 	Format AdjNounFormat
 	// Nouns supplies the noun dictionary. Nil uses the embedded defaults;
 	// a non-nil empty dictionary omits the noun.
+	//
+	// Deprecated: In v0.3.0, this field will be made private. New constructors
+	// will be provided to allow bringing your own word list.
 	Nouns *collection.Dictionary
 	// RandGenerator supplies randomness. Nil uses crypto/rand.Reader.
 	RandGenerator io.Reader
